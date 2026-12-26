@@ -1,0 +1,25 @@
+name: Compilar mod
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abrir o zip
+        run: unzip -o "$(ls -t *.zip | head -1)" -d projeto
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - name: Compilar
+        working-directory: projeto
+        run: gradle build --stacktrace
+      - name: Publicar o jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" projeto/build/libs/*.jar --title "Mod ${{ github.run_number }}" --notes "Baixe o arquivo .jar abaixo"
