@@ -8,18 +8,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Abrir o zip
-        run: unzip -o "$(ls -t *.zip | head -1)" -d projeto
+        run: |
+          unzip -o "$(ls -t *.zip | head -1)" -d projeto
+          echo "DIR=$(dirname "$(find projeto -name settings.gradle | head -1)")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.8'
+          gradle-version: '8.10'
       - name: Compilar
-        working-directory: projeto
+        working-directory: ${{ env.DIR }}
         run: gradle build --stacktrace
       - name: Publicar o jar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" projeto/build/libs/*.jar --title "Mod ${{ github.run_number }}" --notes "Baixe o arquivo .jar abaixo"
+        run: gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" "$DIR"/build/libs/*.jar --title "Mod ${{ github.run_number }}" --notes "Baixe o arquivo .jar abaixo"
